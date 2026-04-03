@@ -1,0 +1,247 @@
+### Variables
+@baseUrl = http://localhost:3000
+@adminToken =
+@managerToken =
+@userToken =
+
+### Welcome - No Auth Required
+GET {{baseUrl}}
+
+### ============================================
+### AUTHENTICATION
+### ============================================
+
+### Register New User
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "newuser@example.com",
+  "password": "password123",
+  "name": "New User"
+}
+
+### Login as Admin
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "admin123"
+}
+
+### Login as Manager
+# @name loginManager
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "manager@example.com",
+  "password": "manager123"
+}
+
+### Login as User
+# @name loginUser
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "user123"
+}
+
+### Get Profile (use any token)
+GET {{baseUrl}}/auth/profile
+Authorization: Bearer {{adminToken}}
+
+### ============================================
+### USERS (Admin only for create/delete)
+### ============================================
+
+### Get All Users
+GET {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+
+### Get Single User
+GET {{baseUrl}}/users/1
+Authorization: Bearer {{adminToken}}
+
+### Create User (Admin only)
+POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "test123",
+  "name": "Test User",
+  "role": "user"
+}
+
+### Delete User (Admin only - should fail with manager token)
+DELETE {{baseUrl}}/users/4
+Authorization: Bearer {{managerToken}}
+
+### ============================================
+### ARTICLES
+### ============================================
+
+### Get All Articles
+GET {{baseUrl}}/articles
+Authorization: Bearer {{userToken}}
+
+### Get Single Article
+GET {{baseUrl}}/articles/1
+Authorization: Bearer {{userToken}}
+
+### Create Article (Any authenticated user)
+POST {{baseUrl}}/articles
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "title": "My First Article",
+  "content": "This is a great article about CASL authorization",
+  "published": true
+}
+
+### Update Own Article (should work)
+PATCH {{baseUrl}}/articles/1
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "title": "Updated Article Title",
+  "content": "Updated content here"
+}
+
+### Update Another User's Article (should fail for regular user)
+PATCH {{baseUrl}}/articles/1
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "title": "Trying to update someone else's article"
+}
+
+### Update Any Article as Manager (should work)
+PATCH {{baseUrl}}/articles/1
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "title": "Manager Updated This Article"
+}
+
+### Delete Own Article
+DELETE {{baseUrl}}/articles/1
+Authorization: Bearer {{userToken}}
+
+### ============================================
+### COMMENTS
+### ============================================
+
+### Create Article First (for testing comments)
+POST {{baseUrl}}/articles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Article for Comments",
+  "content": "This article will have comments",
+  "published": true
+}
+
+### Get All Comments for Article
+GET {{baseUrl}}/articles/1/comments
+Authorization: Bearer {{userToken}}
+
+### Create Comment
+POST {{baseUrl}}/articles/1/comments
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "content": "Great article! Very helpful."
+}
+
+### Get Single Comment
+GET {{baseUrl}}/articles/1/comments/1
+Authorization: Bearer {{userToken}}
+
+### Update Own Comment (should work)
+PATCH {{baseUrl}}/articles/1/comments/1
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "content": "Updated comment text"
+}
+
+### Update Another User's Comment (should fail for regular user)
+PATCH {{baseUrl}}/articles/1/comments/1
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "content": "Trying to update someone else's comment"
+}
+
+### Delete Comment as Manager (should work)
+DELETE {{baseUrl}}/articles/1/comments/1
+Authorization: Bearer {{managerToken}}
+
+### ============================================
+### AUTHORIZATION TEST SCENARIOS
+### ============================================
+
+### Scenario 1: Regular User tries to delete another user (should fail - 403)
+DELETE {{baseUrl}}/users/1
+Authorization: Bearer {{userToken}}
+
+### Scenario 2: Manager tries to create a user (should fail - 403)
+POST {{baseUrl}}/users
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+
+{
+  "email": "shouldfail@example.com",
+  "password": "test123",
+  "name": "Should Fail"
+}
+
+### Scenario 3: Admin can do everything (should work)
+POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "email": "admincan@example.com",
+  "password": "test123",
+  "name": "Admin Can Create"
+}
+
+### Scenario 4: Unauthenticated request (should fail - 401)
+GET {{baseUrl}}/articles
+
+### Scenario 5: User creates and manages own article (should work)
+# First create
+POST {{baseUrl}}/articles
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "title": "My Own Article",
+  "content": "I should be able to manage this",
+  "published": true
+}
+
+# Then update (use the ID from response above)
+PATCH {{baseUrl}}/articles/2
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "title": "I Updated My Own Article"
+}
