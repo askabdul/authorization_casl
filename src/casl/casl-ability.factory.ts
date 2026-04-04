@@ -19,15 +19,24 @@ type Subjects =
 
 export type AppAbility = PureAbility<[Action, Subjects]>;
 
+// // Define a conditions matcher for comparing object properties
+// const conditionsMatcher: ConditionsMatcher<MatchConditions> = (
+//   matchConditions,
+// ) => matchConditions;
+
 // Define a conditions matcher for comparing object properties
-const conditionsMatcher: ConditionsMatcher<MatchConditions> = (
-  matchConditions,
-) => matchConditions;
+const conditionsMatcher: ConditionsMatcher<MatchConditions> = (conditions) => {
+  return (object: any) => {
+    return Object.keys(conditions).every(
+      (key) => object[key] === conditions[key],
+    );
+  };
+};
 
 @Injectable()
 export class CaslAbilityFactory {
   createForUser(user: User) {
-    const { can, build } = new AbilityBuilder<AppAbility>(
+    const { can, cannot, build } = new AbilityBuilder<AppAbility>(
       PureAbility as AbilityClass<AppAbility>,
     );
 
@@ -43,11 +52,13 @@ export class CaslAbilityFactory {
       can(Action.Update, Article);
       can(Action.Delete, Article);
       can(Action.Manage, Comment);
+      can(Action.Manage, User);
+      cannot(Action.Delete, User);
     }
 
     // User (regular user) permissions
     if (user.role === Role.User) {
-      // can(Action.Read, 'all');
+      can(Action.Read, 'all');
       can(Action.Create, Article);
       can(Action.Create, Comment);
 
