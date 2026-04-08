@@ -1,62 +1,61 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
 import { Comment } from './entities/comment.entity';
 import { CreateCommentDto, UpdateCommentDto } from './dto/comment.dto';
 
 @Injectable()
 export class CommentsService {
-  private comments: Comment[] = [];
-  private idCounter = 1;
+  constructor(
+    @InjectModel(Comment)
+    private commentModel: typeof Comment,
+  ) {}
 
-  create(
+  async create(
     articleId: string,
     createCommentDto: CreateCommentDto,
     authorId: string,
-  ): Comment {
-    const comment = new Comment({
-      id: String(this.idCounter++),
+  ): Promise<Comment> {
+    const comment = await this.commentModel.create({
       content: createCommentDto.content,
       articleId,
       authorId,
-      createdAt: new Date(),
-      updatedAt: new Date(),
     });
 
-    this.comments.push(comment);
     return comment;
   }
 
-  findAll(): Comment[] {
-    return this.comments;
+  async findAll(): Promise<Comment[]> {
+    return this.commentModel.findAll();
   }
 
-  findByArticle(articleId: string): Comment[] {
-    return this.comments.filter((c) => c.articleId === articleId);
+  async findByArticle(articleId: string): Promise<Comment[]> {
+    return this.commentModel.findAll({ where: { articleId } });
   }
 
-  findOne(id: string): Comment {
-    const comment = this.comments.find((c) => c.id === id);
+  async findOne(id: string): Promise<Comment> {
+    const comment = await this.commentModel.findByPk(id);
     if (!comment) {
       throw new NotFoundException(`Comment with ID ${id} not found`);
     }
     return comment;
   }
 
-  update(id: string, updateCommentDto: UpdateCommentDto): Comment {
-    const comment = this.findOne(id);
+  async update(
+    id: string,
+    updateCommentDto: UpdateCommentDto,
+  ): Promise<Comment> {
+    const comment = await this.findOne(id);
 
     if (updateCommentDto.content !== undefined) {
       comment.content = updateCommentDto.content;
     }
 
-    comment.updatedAt = new Date();
+    await comment.save();
     return comment;
   }
 
-  remove(id: string): void {
-    const index = this.comments.findIndex((c) => c.id === id);
-    if (index === -1) {
-      throw new NotFoundException(`Comment with ID ${id} not found`);
-    }
-    this.comments.splice(index, 1);
+  async remove(id: string): Promise<void> {
+    const comment = await this.findOne(id);
+    await comment.destroy();
   }
 }

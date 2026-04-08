@@ -1,41 +1,46 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
 import { Article } from './entities/article.entity';
 import { CreateArticleDto, UpdateArticleDto } from './dto/article.dto';
 
 @Injectable()
 export class ArticlesService {
-  private articles: Article[] = [];
-  private idCounter = 1;
+  constructor(
+    @InjectModel(Article)
+    private articleModel: typeof Article,
+  ) {}
 
-  create(createArticleDto: CreateArticleDto, authorId: string): Article {
-    const article = new Article({
-      id: String(this.idCounter++),
+  async create(
+    createArticleDto: CreateArticleDto,
+    authorId: string,
+  ): Promise<Article> {
+    const article = await this.articleModel.create({
       title: createArticleDto.title,
       content: createArticleDto.content,
       published: createArticleDto.published ?? false,
       authorId,
-      createdAt: new Date(),
-      updatedAt: new Date(),
     });
 
-    this.articles.push(article);
     return article;
   }
 
-  findAll(): Article[] {
-    return this.articles;
+  async findAll(): Promise<Article[]> {
+    return this.articleModel.findAll();
   }
 
-  findOne(id: string): Article {
-    const article = this.articles.find((a) => a.id === id);
+  async findOne(id: string): Promise<Article> {
+    const article = await this.articleModel.findByPk(id);
     if (!article) {
       throw new NotFoundException(`Article with ID ${id} not found`);
     }
     return article;
   }
 
-  update(id: string, updateArticleDto: UpdateArticleDto): Article {
-    const article = this.findOne(id);
+  async update(
+    id: string,
+    updateArticleDto: UpdateArticleDto,
+  ): Promise<Article> {
+    const article = await this.findOne(id);
 
     if (updateArticleDto.title !== undefined) {
       article.title = updateArticleDto.title;
@@ -47,15 +52,12 @@ export class ArticlesService {
       article.published = updateArticleDto.published;
     }
 
-    article.updatedAt = new Date();
+    await article.save();
     return article;
   }
 
-  remove(id: string): void {
-    const index = this.articles.findIndex((a) => a.id === id);
-    if (index === -1) {
-      throw new NotFoundException(`Article with ID ${id} not found`);
-    }
-    this.articles.splice(index, 1);
+  async remove(id: string): Promise<void> {
+    const article = await this.findOne(id);
+    await article.destroy();
   }
 }

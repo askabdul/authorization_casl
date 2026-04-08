@@ -3,6 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { Role } from '../common/enums';
@@ -10,8 +11,10 @@ import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsersService {
-  private users: User[] = [];
-  private idCounter = 1;
+  constructor(
+    @InjectModel(User)
+    private userModel: typeof User,
+  ) {}
 
   async create(createUserDto: CreateUserDto): Promise<User> {
     const existingUser = await this.findByEmail(createUserDto.email);
@@ -21,46 +24,41 @@ export class UsersService {
 
     const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
 
-    const user = new User({
-      id: String(this.idCounter++),
+    const user = await this.userModel.create({
       email: createUserDto.email,
       password: hashedPassword,
       name: createUserDto.name,
       role: createUserDto.role || Role.User,
-      createdAt: new Date(),
     });
 
-    this.users.push(user);
     return user;
   }
 
   async findAll(): Promise<User[]> {
-    return this.users;
+    return this.userModel.findAll();
   }
 
   async findOne(id: string): Promise<User> {
-    const user = this.users.find((u) => u.id === id);
+    const user = await this.userModel.findByPk(id);
     if (!user) {
       throw new NotFoundException(`User with ID ${id} not found`);
     }
     return user;
   }
 
-  async findByEmail(email: string): Promise<User | undefined> {
-    return this.users.find((u) => u.email === email);
+  async findByEmail(email: string): Promise<User | null> {
+    return this.userModel.findOne({ where: { email } });
   }
 
   async remove(id: string): Promise<void> {
-    const index = this.users.findIndex((u) => u.id === id);
-    if (index === -1) {
-      throw new NotFoundException(`User with ID ${id} not found`);
-    }
-    this.users.splice(index, 1);
+    const user = await this.findOne(id);
+    await user.destroy();
   }
 
   // Helper method to seed initial users
   async seedUsers() {
-    if (this.users.length === 0) {
+    const count = await this.userModel.count();
+    if (count === 0) {
       await this.create({
         email: 'admin@example.com',
         password: 'admin123',

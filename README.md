@@ -14,7 +14,7 @@ This project is designed as a learning resource for implementing **secure author
 - 📝 **CASL Integration** - Declarative permission definitions
 - 🛡️ **Guard-Based Authorization** - Automatic permission enforcement
 - 🏗️ **Clean Architecture** - Modular, scalable structure
-- 📊 **In-Memory Storage** - Easy to understand, ready for database integration
+- �️ **PostgreSQL + Sequelize** - Production-ready database with ORM
 
 ## 🚀 Quick Start
 
@@ -22,15 +22,38 @@ This project is designed as a learning resource for implementing **secure author
 
 - Node.js (v18 or higher)
 - npm or yarn
+- PostgreSQL (v12 or higher)
 
 ### Installation
 
 ```bash
-# Install dependencies
+# 1. Install Node.js dependencies and set up database
+./setup-db.sh
+
+# OR manually:
+
+# Install npm packages
 npm install
 
 # Copy environment variables
 cp .env.example .env
+
+# Update .env with your PostgreSQL credentials
+```
+
+### Database Setup
+
+```bash
+# Install PostgreSQL (macOS)
+brew install postgresql@14
+brew services start postgresql@14
+
+# Create database
+psql -U postgres
+CREATE DATABASE authorization_casl;
+\q
+
+# For detailed instructions, see POSTGRESQL_SETUP.md
 ```
 
 ### Run the Application
@@ -50,11 +73,11 @@ The server will start on `http://localhost:3000`
 
 The application comes with three test users:
 
-| Role    | Email                    | Password    |
-|---------|--------------------------|-------------|
-| Admin   | admin@example.com        | admin123    |
-| Manager | manager@example.com      | manager123  |
-| User    | user@example.com         | user123     |
+| Role    | Email               | Password   |
+| ------- | ------------------- | ---------- |
+| Admin   | admin@example.com   | admin123   |
+| Manager | manager@example.com | manager123 |
+| User    | user@example.com    | user123    |
 
 ### Quick Test
 
@@ -81,6 +104,8 @@ curl http://localhost:3000/auth/profile \
 ## 📚 Documentation
 
 - **[API_GUIDE.md](./API_GUIDE.md)** - Complete API documentation with examples
+- **[POSTGRESQL_SETUP.md](./POSTGRESQL_SETUP.md)** - Database setup and configuration guide
+- **[IMPLEMENTATION_SUMMARY.md](./IMPLEMENTATION_SUMMARY.md)** - PostgreSQL + Sequelize integration details
 - **[test-examples.http](./test-examples.http)** - HTTP requests for VS Code REST Client
 - **[quick-test.sh](./quick-test.sh)** - Automated test script
 
@@ -112,15 +137,18 @@ src/
 ### Roles & Permissions
 
 **Admin** (Full Access)
+
 - ✅ Can manage everything (all resources)
 
 **Manager** (Content Moderator)
+
 - ✅ Read all resources
 - ✅ Create, update, delete all articles
 - ✅ Manage all comments
 - ❌ Cannot manage users
 
 **User** (Regular User)
+
 - ✅ Read all resources
 - ✅ Create articles and comments
 - ✅ Update/delete **only their own** content
@@ -129,6 +157,7 @@ src/
 ### CASL Authorization Flow
 
 1. **Define Abilities** - In `casl-ability.factory.ts`
+
 ```typescript
 // Admin can do everything
 can(Action.Manage, 'all');
@@ -138,12 +167,14 @@ can(Action.Update, Article, { authorId: user.id });
 ```
 
 2. **Apply Guards** - Protect routes with decorators
+
 ```typescript
 @CheckPolicies((ability) => ability.can(Action.Create, Article))
 create(@Body() dto: CreateArticleDto) { ... }
 ```
 
 3. **Manual Checks** - For resource-specific authorization
+
 ```typescript
 const article = await this.articlesService.findOne(id);
 if (!ability.can(Action.Update, article)) {
@@ -163,17 +194,20 @@ if (!ability.can(Action.Update, article)) {
 ## 📖 API Endpoints
 
 ### Authentication
+
 - `POST /auth/register` - Register new user
 - `POST /auth/login` - Login and get JWT token
 - `GET /auth/profile` - Get current user profile
 
 ### Users
+
 - `GET /users` - List all users
 - `GET /users/:id` - Get user by ID
 - `POST /users` - Create user (Admin only)
 - `DELETE /users/:id` - Delete user (Admin only)
 
 ### Articles
+
 - `GET /articles` - List all articles
 - `GET /articles/:id` - Get article by ID
 - `POST /articles` - Create article
@@ -181,6 +215,7 @@ if (!ability.can(Action.Update, article)) {
 - `DELETE /articles/:id` - Delete article (Owner/Manager/Admin)
 
 ### Comments
+
 - `GET /articles/:articleId/comments` - List comments
 - `POST /articles/:articleId/comments` - Create comment
 - `PATCH /articles/:articleId/comments/:id` - Update comment
@@ -236,6 +271,7 @@ NODE_ENV=development
 ## 🤝 Contributing
 
 This is a learning project. Feel free to:
+
 - Experiment with different permission models
 - Add new features and entities
 - Improve the architecture

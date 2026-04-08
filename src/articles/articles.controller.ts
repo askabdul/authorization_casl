@@ -50,12 +50,12 @@ export class ArticlesController {
   }
 
   @Patch(':id')
-  update(
+  async update(
     @Param('id') id: string,
     @Body() updateArticleDto: UpdateArticleDto,
     @CurrentUser() user: User,
   ) {
-    const article = this.articlesService.findOne(id);
+    const article = await this.articlesService.findOne(id);
     const ability = this.caslAbilityFactory.createForUser(user);
 
     if (!ability.can(Action.Update, article)) {
@@ -66,15 +66,15 @@ export class ArticlesController {
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string, @CurrentUser() user: User) {
-    const article = this.articlesService.findOne(id);
+  async remove(@Param('id') id: string, @CurrentUser() user: User) {
+    const article = await this.articlesService.findOne(id);
     const ability = this.caslAbilityFactory.createForUser(user);
 
     if (!ability.can(Action.Delete, article)) {
       throw new ForbiddenException('You cannot delete this article');
     }
 
-    this.articlesService.remove(id);
+    await this.articlesService.remove(id);
     return { message: 'Article deleted successfully' };
   }
 }

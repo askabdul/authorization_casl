@@ -1,5 +1,5 @@
 import { Controller, Post, Body, Get, UseGuards } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { AuthService, LoginResponse } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { LoginDto, CreateUserDto } from '../users/dto/create-user.dto';
 import { Public, CurrentUser } from '../common/decorators';
@@ -15,14 +15,18 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  async register(@Body() createUserDto: CreateUserDto) {
+  async register(@Body() createUserDto: CreateUserDto): Promise<LoginResponse> {
     const user = await this.usersService.create(createUserDto);
-    return { message: 'User registered successfully', user: user.toJSON() };
+    // Auto-login after registration
+    return this.authService.login({
+      email: createUserDto.email,
+      password: createUserDto.password,
+    });
   }
 
   @Public()
   @Post('login')
-  async login(@Body() loginDto: LoginDto) {
+  async login(@Body() loginDto: LoginDto): Promise<LoginResponse> {
     return this.authService.login(loginDto);
   }
 

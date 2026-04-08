@@ -57,12 +57,12 @@ export class CommentsController {
   }
 
   @Patch(':id')
-  update(
+  async update(
     @Param('id') id: string,
     @Body() updateCommentDto: UpdateCommentDto,
     @CurrentUser() user: User,
   ) {
-    const comment = this.commentsService.findOne(id);
+    const comment = await this.commentsService.findOne(id);
     const ability = this.caslAbilityFactory.createForUser(user);
 
     if (!ability.can(Action.Update, comment)) {
@@ -73,15 +73,15 @@ export class CommentsController {
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string, @CurrentUser() user: User) {
-    const comment = this.commentsService.findOne(id);
+  async remove(@Param('id') id: string, @CurrentUser() user: User) {
+    const comment = await this.commentsService.findOne(id);
     const ability = this.caslAbilityFactory.createForUser(user);
 
     if (!ability.can(Action.Delete, comment)) {
       throw new ForbiddenException('You cannot delete this comment');
     }
 
-    this.commentsService.remove(id);
+    await this.commentsService.remove(id);
     return { message: 'Comment deleted successfully' };
   }
 }

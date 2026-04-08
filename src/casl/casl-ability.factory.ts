@@ -19,17 +19,15 @@ type Subjects =
 
 export type AppAbility = PureAbility<[Action, Subjects]>;
 
-// // Define a conditions matcher for comparing object properties
-// const conditionsMatcher: ConditionsMatcher<MatchConditions> = (
-//   matchConditions,
-// ) => matchConditions;
-
 // Define a conditions matcher for comparing object properties
 const conditionsMatcher: ConditionsMatcher<MatchConditions> = (conditions) => {
   return (object: any) => {
-    return Object.keys(conditions).every(
-      (key) => object[key] === conditions[key],
-    );
+    return Object.keys(conditions).every((key) => {
+      // Handle Sequelize model instances - use get() method or direct property access
+      const value =
+        typeof object.get === 'function' ? object.get(key) : object[key];
+      return value === conditions[key];
+    });
   };
 };
 
@@ -72,9 +70,24 @@ export class CaslAbilityFactory {
     }
 
     return build({
-      conditionsMatcher, // Add this to handle conditional rules
-      detectSubjectType: (item) =>
-        item.constructor as ExtractSubjectType<Subjects>,
+      conditionsMatcher,
+      detectSubjectType: (item) => {
+        // Handle Sequelize model instances
+        if (item && typeof item === 'object') {
+          // For Sequelize models, check the constructor name
+          const constructor = item.constructor;
+          if (constructor && constructor.name) {
+            // Return the model class itself for proper type detection
+            if (constructor.name === 'User' || item instanceof User)
+              return User;
+            if (constructor.name === 'Article' || item instanceof Article)
+              return Article;
+            if (constructor.name === 'Comment' || item instanceof Comment)
+              return Comment;
+          }
+        }
+        return item.constructor as ExtractSubjectType<Subjects>;
+      },
     });
   }
 }

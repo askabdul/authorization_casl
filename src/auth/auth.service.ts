@@ -3,6 +3,17 @@ import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from '../users/dto/create-user.dto';
 import * as bcrypt from 'bcrypt';
+import { User } from '../users/entities/user.entity';
+
+export type UserWithoutPassword = Omit<
+  User,
+  'password' | 'articles' | 'comments'
+>;
+
+export interface LoginResponse {
+  access_token: string;
+  user: UserWithoutPassword;
+}
 
 @Injectable()
 export class AuthService {
@@ -11,10 +22,15 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
-  async login(loginDto: LoginDto) {
+  async login(loginDto: LoginDto): Promise<LoginResponse> {
     const user = await this.usersService.findByEmail(loginDto.email);
 
     if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // Ensure password is loaded
+    if (!user.password) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
@@ -31,11 +47,11 @@ export class AuthService {
 
     return {
       access_token: this.jwtService.sign(payload),
-      user: user.toJSON(),
+      user: user.toJSON() as UserWithoutPassword,
     };
   }
 
-  async validateUser(userId: string) {
+  async validateUser(userId: string): Promise<User | null> {
     return this.usersService.findOne(userId);
   }
 }

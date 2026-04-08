@@ -3,6 +3,12 @@ import { Reflector } from '@nestjs/core';
 import { CaslAbilityFactory, AppAbility } from './casl-ability.factory';
 import { CHECK_POLICIES_KEY } from '../common/decorators';
 import { PolicyHandler } from './policy-handler.interface';
+import { User } from 'src/users/entities/user.entity';
+
+// Define request with user property
+interface RequestWithUser extends Request {
+  user: User;
+}
 
 @Injectable()
 export class PoliciesGuard implements CanActivate {
@@ -22,7 +28,7 @@ export class PoliciesGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<RequestWithUser>();
     const user = request.user;
 
     if (!user) {
